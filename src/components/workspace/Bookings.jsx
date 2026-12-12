@@ -68,7 +68,7 @@ export function Bookings() {
       </div>
       {item.message && <p className="booking-message">"{item.message}"</p>}
       <footer>
-        <Link to={`/messages?to=${isArtist ? item.clientId : item.artistId}`}><StageButton variant="secondary">Message {isArtist ? 'client' : 'artist'}</StageButton></Link>
+        <Link to={`/messages?to=${isArtist ? item.clientId : item.artistId}&booking=${item.id}`}><StageButton variant="secondary">Message {isArtist ? 'client' : 'artist'}</StageButton></Link>
         {isArtist && item.status === 'PENDING' && <><StageButton disabled={busy} onClick={() => mutate(`/bookings/${item.id}`, 'PATCH', { status: 'ACCEPTED' })}>Accept</StageButton><StageButton disabled={busy} variant="secondary" onClick={() => mutate(`/bookings/${item.id}`, 'PATCH', { status: 'DECLINED' })}>Decline</StageButton></>}
         {isArtist && item.status === 'ACCEPTED' && <StageButton disabled={busy} onClick={() => mutate(`/bookings/${item.id}`, 'PATCH', { status: 'COMPLETED' })}>Mark completed</StageButton>}
         {!isArtist && item.status === 'PENDING' && <StageButton disabled={busy} variant="secondary" onClick={() => mutate(`/bookings/${item.id}`, 'PATCH', { status: 'CANCELLED' })}>Cancel request</StageButton>}

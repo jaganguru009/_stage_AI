@@ -5,7 +5,7 @@ import { StageIcon } from '../components/stage/StageIcon'
 import { navigation, organizationNavigation } from '../data/staticData'
 import { api, useApiData } from '../lib/api'
 import { WorkspaceContext, ErrorNotice } from '../components/workspace/shared'
-import { Dashboard, Castings, Applications, Organization, Search } from '../components/workspace/Castings'
+import { Dashboard, Castings, Applications, Organization, Search, Roster } from '../components/workspace/Castings'
 import { Profile, Settings } from '../components/workspace/Profile'
 import { Community } from '../components/workspace/Community'
 import { Messages, Notifications } from '../components/workspace/Messages'
@@ -51,7 +51,11 @@ export function WorkspacePage() {
   if (!data) return <main className="stage-loading"><ErrorNotice error={loadError} retry={reload}/><NavLink to="/login">Log in</NavLink></main>
   const { user, profile, notifications } = data
   const isArtist = user.role === 'artist'
-  const items = isArtist ? navigation : [...organizationNavigation.slice(0, 3), ['feed', 'Community', 'feed'], ...organizationNavigation.slice(3)]
+  const baseItems = isArtist ? navigation : [...organizationNavigation.slice(0, 3), ['feed', 'Community', 'feed'], ...organizationNavigation.slice(3)]
+  // Agency accounts get one extra sidebar entry (their represented-artists
+  // roster), slotted in right before Settings so it doesn't disturb the
+  // shared organizationNavigation order every other non-artist role uses.
+  const items = user.role === 'agency' ? baseItems.flatMap(entry => entry[0] === 'settings' ? [['roster', 'Roster', 'roster'], entry] : [entry]) : baseItems
   const home = isArtist ? '/dashboard' : '/organization'
   // A notification's link always names the page it belongs to
   // ('/applications', '/bookings', '/messages?to=...') — matching that
@@ -59,7 +63,7 @@ export function WorkspacePage() {
   // what makes every badge count real, unread, per-section activity
   // instead of a fixed placeholder.
   const unreadForPath = path => notifications.filter(item => !item.is_read && item.link && item.link.split('?')[0] === `/${path}`).length
-  const screens = { dashboard: isArtist ? <Dashboard/> : <Organization/>, organization: isArtist ? <Dashboard/> : <Organization/>, profile: <Profile/>, feed: <Community/>, search: <Search/>, castings: <Castings/>, applications: <Applications/>, bookings: <Bookings/>, messages: <Messages/>, notifications: <Notifications/>, settings: <Settings/> }
+  const screens = { dashboard: isArtist ? <Dashboard/> : <Organization/>, organization: isArtist ? <Dashboard/> : <Organization/>, profile: <Profile/>, feed: <Community/>, search: <Search/>, castings: <Castings/>, applications: <Applications/>, bookings: <Bookings/>, messages: <Messages/>, notifications: <Notifications/>, settings: <Settings/>, roster: <Roster/> }
   return <WorkspaceContext.Provider value={{ ...data, busy, mutate, reload, setError, error: error || loadError }}><div className="workspace"><aside className="workspace-sidebar"><NavLink to={home} className="workspace-brand">stage<span>.</span></NavLink><NavLink to="/profile" className="profile-mini"><StageAvatar initials={profile.initials} src={profile.photo}/><div><strong>{user.name}</strong><small>{isArtist ? 'Artist account' : `${user.role} account`}</small></div><span className="chevron">v</span></NavLink><nav className="workspace-nav">{items.map(([path, label, icon]) => { const unread = unreadForPath(path); return <NavLink key={path} to={`/${path}`} className={({ isActive }) => `workspace-nav-item ${isActive ? 'active' : ''}`}><StageIcon name={icon}/>{label}{unread > 0 && <b>{unread > 9 ? '9+' : unread}</b>}</NavLink> })}</nav><div className="sidebar-bottom"><NavLink to="/settings">Preferences</NavLink><button className="logout-link" disabled={busy} onClick={logout}>Log out</button></div></aside>
     <div className="workspace-main"><header className="workspace-topbar"><NavLink to={isArtist ? '/castings' : '/search'} className="workspace-search"><StageIcon name="search" size={15}/><span>{isArtist ? 'Explore casting calls...' : 'Discover artists...'}</span></NavLink><div className="topbar-actions"><NavLink to="/notifications" aria-label="Notifications"><StageIcon name="notifications" size={17}/>{notifications.some(item => !item.is_read) && <em/>}</NavLink><NavLink to="/profile"><StageAvatar initials={profile.initials} src={profile.photo} size="sm"/></NavLink></div></header><div className="workspace-feedback"><ErrorNotice error={error || loadError} retry={loadError ? reload : undefined}/>{busy && <span role="status">Saving…</span>}</div><div key={page}>{screens[page] || <Dashboard/>}</div></div>
   </div></WorkspaceContext.Provider>

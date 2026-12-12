@@ -65,9 +65,16 @@ export const initials = name => (name || '').split(/\s+/).map(part => part[0]).s
 export const dateLabel = value => value ? new Date(value).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : ''
 
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+const ALLOWED_IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp']
 const MAX_IMAGE_BYTES = 500 * 1024
 const ALLOWED_VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime']
+const ALLOWED_VIDEO_EXTENSIONS = ['mp4', 'webm', 'mov', 'm4v']
 const MAX_VIDEO_BYTES = 50 * 1024 * 1024
+
+function extensionOf(file) {
+  const match = /\.([a-zA-Z0-9]+)$/.exec(file?.name || '')
+  return match ? match[1].toLowerCase() : ''
+}
 
 // Shared by readImage/readVideo — uploads one file to the backend, which
 // stores it in Cloudinary and hands back a hosted URL. Every caller (profile
@@ -75,8 +82,19 @@ const MAX_VIDEO_BYTES = 50 * 1024 * 1024
 // resolves to — they never knew or cared that this used to be a same-page
 // base64 data URL instead of a real upload, so nothing above this file
 // needed to change.
-function uploadFile(file, allowedTypes, maxBytes, rejectMessage) {
-  if (!file || !allowedTypes.includes(file.type) || file.size > maxBytes) {
+//
+// A file is accepted if EITHER its browser-reported type OR its filename
+// extension matches — browsers are surprisingly unreliable about reporting
+// `file.type` for video (and sometimes image) files, since it depends on
+// the OS's own file-type associations rather than the file's actual
+// contents. An ordinary .mp4 commonly comes through with a blank or
+// generic type on Windows; checking only `file.type` would reject plenty
+// of genuinely valid files for a reason that has nothing to do with
+// whether they're actually a video.
+function uploadFile(file, allowedTypes, allowedExtensions, maxBytes, rejectMessage) {
+  const matchesType = file && allowedTypes.includes(file.type)
+  const matchesExtension = file && allowedExtensions.includes(extensionOf(file))
+  if (!file || !(matchesType || matchesExtension) || file.size > maxBytes) {
     return Promise.reject(new Error(rejectMessage))
   }
   const form = new FormData()
@@ -91,7 +109,7 @@ function uploadFile(file, allowedTypes, maxBytes, rejectMessage) {
 }
 
 export function readImage(file) {
-  return uploadFile(file, ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES, 'Choose a PNG, JPEG, or WebP image smaller than 500 KB.')
+  return uploadFile(file, ALLOWED_IMAGE_TYPES, ALLOWED_IMAGE_EXTENSIONS, MAX_IMAGE_BYTES, 'Choose a PNG, JPEG, or WebP image smaller than 500 KB.')
 }
 
 // Uploads several images at once (for multi-image portfolio uploads). Every
@@ -104,5 +122,5 @@ export function readImages(fileList) {
 // readImage uploads a photo — distinct limits, since a video needs far more
 // headroom than a photo.
 export function readVideo(file) {
-  return uploadFile(file, ALLOWED_VIDEO_TYPES, MAX_VIDEO_BYTES, 'Choose an MP4, WebM, or MOV video smaller than 50 MB.')
+  return uploadFile(file, ALLOWED_VIDEO_TYPES, ALLOWED_VIDEO_EXTENSIONS, MAX_VIDEO_BYTES, 'Choose an MP4, WebM, or MOV video smaller than 50 MB.')
 }

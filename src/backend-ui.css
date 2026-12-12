@@ -125,3 +125,16 @@
 .people-list b { display: block; font-size: 13px; color: #35121c; }
 .people-list span { display: block; font-size: 11px; color: #8a746a; }
 .people-list small { font-size: 10px; color: #a98a6f; white-space: nowrap; }
+
+.media-upload-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.updates-panel { padding: 28px; margin: 24px 0; border: 1px solid #e7dbd2; background: #fffaf4; border-radius: 18px; }
+.update-composer { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; margin-bottom: 18px; }
+.update-composer textarea { width: 100%; min-height: 80px; border: 1px solid #d8c8bf; border-radius: 8px; padding: 12px; font: inherit; background: #fffdf9; resize: vertical; }
+.updates-list { display: grid; gap: 12px; }
+.profile-update { border: 1px solid #ead9c7; border-radius: 12px; padding: 14px 16px; background: #fff8ee; }
+.profile-update p { margin: 0 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.profile-update footer { display: flex; align-items: center; gap: 12px; }
+.profile-update footer button { background: none; border: 0; cursor: pointer; font: 600 12px 'DM Mono', monospace; color: #71312e; padding: 0; }
+.profile-update footer small { color: #a98a6f; font-size: 11px; }
+.profile-update-remove { margin-left: auto; color: #a6493e !important; }

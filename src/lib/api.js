@@ -66,15 +66,18 @@ export const dateLabel = value => value ? new Date(value).toLocaleDateString(und
 
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const MAX_IMAGE_BYTES = 500 * 1024
+const ALLOWED_VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime']
+const MAX_VIDEO_BYTES = 50 * 1024 * 1024
 
-// Uploads a single image to the backend, which stores it in Cloudinary and
-// hands back a hosted URL. Every caller (profile photo, portfolio images)
-// just stores whatever string this resolves to — they never knew or cared
-// that this used to be a same-page base64 data URL instead of a real upload,
-// so nothing above this file needed to change.
-export function readImage(file) {
-  if (!file || !ALLOWED_IMAGE_TYPES.includes(file.type) || file.size > MAX_IMAGE_BYTES) {
-    return Promise.reject(new Error('Choose a PNG, JPEG, or WebP image smaller than 500 KB.'))
+// Shared by readImage/readVideo — uploads one file to the backend, which
+// stores it in Cloudinary and hands back a hosted URL. Every caller (profile
+// photo, portfolio images, portfolio video) just stores whatever string this
+// resolves to — they never knew or cared that this used to be a same-page
+// base64 data URL instead of a real upload, so nothing above this file
+// needed to change.
+function uploadFile(file, allowedTypes, maxBytes, rejectMessage) {
+  if (!file || !allowedTypes.includes(file.type) || file.size > maxBytes) {
+    return Promise.reject(new Error(rejectMessage))
   }
   const form = new FormData()
   form.append('file', file)
@@ -87,8 +90,19 @@ export function readImage(file) {
     })
 }
 
+export function readImage(file) {
+  return uploadFile(file, ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES, 'Choose a PNG, JPEG, or WebP image smaller than 500 KB.')
+}
+
 // Uploads several images at once (for multi-image portfolio uploads). Every
 // file must pass the same PNG/JPEG/WebP, 500 KB check readImage() applies.
 export function readImages(fileList) {
   return Promise.all(Array.from(fileList || []).map(readImage))
+}
+
+// Uploads a single video file (a self-tape, a demo clip) the same way
+// readImage uploads a photo — distinct limits, since a video needs far more
+// headroom than a photo.
+export function readVideo(file) {
+  return uploadFile(file, ALLOWED_VIDEO_TYPES, MAX_VIDEO_BYTES, 'Choose an MP4, WebM, or MOV video smaller than 50 MB.')
 }
